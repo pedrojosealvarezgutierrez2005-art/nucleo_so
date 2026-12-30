@@ -35,5 +35,3 @@ int ata_write_sector(u32 lba,const u8 *buf){
   outb(0x1F7,0xE7);
   return wait_ready();
 }
-EOF
-make 2>&1 | tail -5

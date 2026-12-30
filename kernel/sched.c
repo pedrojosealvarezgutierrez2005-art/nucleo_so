@@ -24,4 +24,3 @@ void sched_run(void){
     tasks[next].state=0;
   }
 }
-EOF

@@ -25,4 +25,3 @@ qemu-system-i386 -kernel nucleo.bin
 
 ## Notas
 Algunos componentes son versiones educativas o stubs documentados.
-EOF
