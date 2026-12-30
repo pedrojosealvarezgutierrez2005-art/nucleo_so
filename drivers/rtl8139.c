@@ -54,5 +54,3 @@ int rtl_recv(u8 *buf,u32 max){
   outw(io_base+0x38,rx_offset);
   return len;
 }
-EOF
-make 2>&1 | tail -3
