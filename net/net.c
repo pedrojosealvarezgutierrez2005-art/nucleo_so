@@ -104,7 +104,7 @@ int net_send_udp(u32 dst_ip,u16 dst_port,const u8 *data,u32 len){
   return 0;
 }
 int net_tcp_connect(u32 dst_ip,u16 dst_port){
-  u8 payload[20];
+  u8 payload[40];
   /* TCP header: src port 1234, dst, seq, ack, offset/flags SYN */
   *(u16*)(payload+0)=1234; *(u16*)(payload+2)=dst_port;
   *(u32*)(payload+4)=0x00000001; *(u32*)(payload+8)=0;

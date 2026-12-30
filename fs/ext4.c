@@ -76,7 +76,6 @@ int ext4_read_file(const char *name,u8 *bufout,u32 max){
   /* root dir size */
   u32 size=*(u32*)(inode+4);
   /* iterate directory entries in root inode using extents */
-  u32 pos=0;
   u32 blocks_needed=(size+block_size-1)/block_size;
   for(u32 fb=0;fb<blocks_needed;fb++){
     u8 blk[BS];
@@ -86,7 +85,6 @@ int ext4_read_file(const char *name,u8 *bufout,u32 max){
       u32 ino=*(u32*)(blk+off);
       u16 rec_len=*(u16*)(blk+off+4);
       u8 name_len=blk[off+6];
-      u8 file_type=blk[off+7];
       if(rec_len==0) break;
       if(ino && name_len){
         char fn[256]; for(int i=0;i<name_len && i<255;i++) fn[i]=blk[off+8+i]; fn[name_len]=0;
