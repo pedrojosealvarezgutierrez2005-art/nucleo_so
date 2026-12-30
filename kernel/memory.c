@@ -1,46 +1,43 @@
 #include "memory.h"
 #include "types.h"
-#define POOL_SIZE (2*1024*1024)
+#define POOL_SIZE (4*1024*1024)
 static u8 pool[POOL_SIZE] __attribute__((aligned(4096)));
-#define MIN_BLOCK 32
-#define MAX_ORDER 16
-typedef struct node { struct node *next; } node_t;
-static node_t *free_list[MAX_ORDER+1];
-static u8 *base;
-static int order_size(int o){ return MIN_BLOCK << o; }
+typedef struct hdr { u32 size; int free; struct hdr *next; } hdr_t;
+static hdr_t *free_list;
 void memory_init(void){
-  base=pool;
-  for(int i=0;i<=MAX_ORDER;i++) free_list[i]=NULL;
-  node_t *n=(node_t*)pool;
-  n->next=NULL;
-  free_list[MAX_ORDER]=n;
-}
-static int order_for(u32 size){
-  int o=0; u32 s=MIN_BLOCK;
-  while(s<size && o<MAX_ORDER){ s<<=1; o++; }
-  return o;
+  free_list=(hdr_t*)pool;
+  free_list->size=POOL_SIZE-sizeof(hdr_t);
+  free_list->free=1;
+  free_list->next=NULL;
 }
 void *kmalloc(u32 size){
-  int o=order_for(size);
-  if(o>MAX_ORDER) return NULL;
-  for(int i=o;i<=MAX_ORDER;i++){
-    if(free_list[i]){
-      node_t *b=free_list[i]; free_list[i]=b->next;
-      while(i>o){
-        i--;
-        node_t *buddy=(node_t*)((u8*)b + order_size(i));
-        buddy->next=free_list[i];
-        free_list[i]=buddy;
-      }
-      return b;
+  if(size==0) return NULL;
+  size=(size+7)&~7;
+  hdr_t *cur=free_list;
+  while(cur){
+    if(cur->free && cur->size>=size){
+      if(cur->size>=size+sizeof(hdr_t)+8){
+        hdr_t *nb=(hdr_t*)((u8*)cur+sizeof(hdr_t)+size);
+        nb->size=cur->size-size-sizeof(hdr_t);
+        nb->free=1; nb->next=cur->next;
+        cur->size=size; cur->free=0; cur->next=nb;
+      } else { cur->free=0; }
+      return (void*)((u8*)cur+sizeof(hdr_t));
     }
+    cur=cur->next;
   }
   return NULL;
 }
 void kfree(void *p){
   if(!p) return;
-  /* simplified: return block to its order without coalescing */
-  node_t *n=(node_t*)p;
-  n->next=free_list[0];
-  free_list[0]=n;
+  hdr_t *h=(hdr_t*)((u8*)p-sizeof(hdr_t));
+  h->free=1;
+  /* coalesce */
+  hdr_t *cur=free_list;
+  while(cur && cur->next){
+    if(cur->free && cur->next->free && (u8*)cur+sizeof(hdr_t)+cur->size==(u8*)cur->next){
+      cur->size += sizeof(hdr_t)+cur->next->size;
+      cur->next=cur->next->next;
+    } else cur=cur->next;
+  }
 }
