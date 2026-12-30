@@ -17,6 +17,7 @@ static void pci_write(u8 bus,u8 dev,u8 fn,u8 off,u32 v){
 }
 static u16 io_base=0;
 static u8 rx_buf[8192+16] __attribute__((aligned(4)));
+static u32 rx_offset=0;
 static u8 tx_buf[1536];
 void rtl_init(void){
   for(u8 b=0;b<256;b++) for(u8 d=0;d<32;d++){
@@ -42,6 +43,16 @@ int rtl_send(const u8 *data,u32 len){
   return 0;
 }
 int rtl_recv(u8 *buf,u32 max){
-  (void)buf;(void)max;
-  return -1;
+  if(!io_base) return -1;
+  u8 cmd=inb(io_base+0x37);
+  if(!(cmd&0x01)) return -1;
+  u16 len=*(u16*)(rx_buf+rx_offset+2);
+  if(len>max) len=max;
+  for(u16 i=0;i<len;i++) buf[i]=rx_buf[rx_offset+4+i];
+  rx_offset=(rx_offset+4+len+3)&~3;
+  if(rx_offset>=8192) rx_offset=0;
+  outw(io_base+0x38,rx_offset);
+  return len;
 }
+EOF
+make 2>&1 | tail -3
